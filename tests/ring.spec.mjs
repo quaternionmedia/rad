@@ -280,3 +280,34 @@ test('Tab past the fourth result lights the one it is on, in the four written', 
     await expect(page.locator('#menu-layer .rm-result.hl')).toHaveText(new RegExp('^' + all[i].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '  '));
   }
 });
+
+/* adr/DRAFT-ctrl-enter-hands-the-query-to-the-host.md: Ctrl+Enter and Meta+Enter are
+ * never the ring's Enter. The reference has nothing to hand a query to, so in it they do
+ * nothing: the query stays, nothing is chosen, and the ring stays where it was. Plain
+ * Enter is pressed after each, to show the same state was one Enter acts on. */
+test('Ctrl+Enter and Meta+Enter in an open ring are not its Enter: the reference hands nothing', async ({ page }) => {
+  const ring = () => page.evaluate(() => ({
+    open: !!menu.active, depth: menu.active?.machine.stack.length ?? 0, intents: store.intents.length }));
+  await openOnQm(page);
+  await page.keyboard.type('col');                      // Color is the first result: Enter enters it
+  const typed = await ring();
+  for (const held of ['Control+Enter', 'Meta+Enter']) {
+    await page.keyboard.press(held);
+    await expect(page.locator('#menu-layer .rm-query'), `${held} kept the query`).toHaveText('⌕ col');
+    expect(await ring(), `${held} chose nothing`).toEqual(typed);
+  }
+  await page.keyboard.press('Enter');
+  expect((await ring()).depth, 'Enter on the same query enters Color').toBe(2);
+
+  await page.keyboard.press('Escape');                  // out of Color, then the ring closes
+  await page.keyboard.press('Escape');
+  await openOnQm(page);
+  await page.keyboard.press('ArrowRight');              // a wedge lit and no query: Enter chooses it
+  const lit = await ring();
+  for (const held of ['Control+Enter', 'Meta+Enter']) {
+    await page.keyboard.press(held);
+    expect(await ring(), `${held} pressed no lit wedge`).toEqual(lit);
+  }
+  await page.keyboard.press('Enter');
+  expect(await ring(), 'Enter on the same lit wedge acts on it').not.toEqual(lit);
+});

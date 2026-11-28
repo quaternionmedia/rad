@@ -234,6 +234,7 @@ Drafts in flight (numberless, by title):
 - The menu addresses nine cells
 - The ring has an authored-graph mode
 - Typing in an open ring finds an item by the keys that reach it
+- Ctrl+Enter hands an open ring's query to its host as text
 - Tempo-driven interaction speed
 - Unified artifact pipeline (tests = docs = README = media)
 - rad adoption and scope
